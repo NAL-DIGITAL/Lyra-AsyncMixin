@@ -130,7 +130,7 @@ FAsyncMixin::FLoadingState::FLoadingState(FAsyncMixin& InOwner)
 FAsyncMixin::FLoadingState::~FLoadingState()
 {
 	QUICK_SCOPE_CYCLE_COUNTER(STAT_FAsyncMixin_FLoadingState_DestroyThisMemoryDelegate);
-	UE_LOG(LogAsyncMixin, Verbose, TEXT("[0x%X] Destroy LoadingState (Done)"), this);
+	UE_LOG(LogAsyncMixin, Verbose, TEXT("[%p] Destroy LoadingState (Done)"), this);
 
 	// If we get destroyed, need to cancel whatever we're doing and cancel any
 	// pending destruction - as we're already on the way out.
@@ -142,7 +142,7 @@ void FAsyncMixin::FLoadingState::CancelOnly(bool bDestroying)
 {
 	if (!bDestroying)
 	{
-		UE_LOG(LogAsyncMixin, Verbose, TEXT("[0x%X] Cancel"), this);
+		UE_LOG(LogAsyncMixin, Verbose, TEXT("[%p] Cancel"), this);
 	}
 
 	CancelStartTimer();
@@ -174,7 +174,7 @@ void FAsyncMixin::FLoadingState::CancelDestroyThisMemory(bool bDestroying)
 	{
 		if (!bDestroying)
 		{
-			UE_LOG(LogAsyncMixin, Verbose, TEXT("[0x%X] Destroy LoadingState (Canceled)"), this);
+			UE_LOG(LogAsyncMixin, Verbose, TEXT("[%p] Destroy LoadingState (Canceled)"), this);
 		}
 
 		FTSTicker::GetCoreTicker().RemoveTicker(DestroyMemoryDelegate);
@@ -187,7 +187,7 @@ void FAsyncMixin::FLoadingState::RequestDestroyThisMemory()
 	// If we're already pending to destroy this memory, just ignore.
 	if (!IsPendingDestroy())
 	{
-		UE_LOG(LogAsyncMixin, Verbose, TEXT("[0x%X] Destroy LoadingState (Requested)"), this);
+		UE_LOG(LogAsyncMixin, Verbose, TEXT("[%p] Destroy LoadingState (Requested)"), this);
 
 		DestroyMemoryDelegate = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([this](float DeltaTime) {
 			// Remove any memory we were using.
@@ -208,7 +208,7 @@ void FAsyncMixin::FLoadingState::CancelStartTimer()
 
 void FAsyncMixin::FLoadingState::Start()
 {
-	UE_LOG(LogAsyncMixin, Verbose, TEXT("[0x%X] Start (Current Progress %d/%d)"), this, CurrentAsyncStep + 1, AsyncSteps.Num());
+	UE_LOG(LogAsyncMixin, Verbose, TEXT("[%p] Start (Current Progress %d/%d)"), this, CurrentAsyncStep + 1, AsyncSteps.Num());
 
 	// Cancel any pending kickoff load requests.
 	CancelStartTimer();
@@ -226,7 +226,7 @@ void FAsyncMixin::FLoadingState::Start()
 
 void FAsyncMixin::FLoadingState::AsyncLoad(FSoftObjectPath SoftObjectPath, const FSimpleDelegate& DelegateToCall)
 {
-	UE_LOG(LogAsyncMixin, Verbose, TEXT("[0x%X] AsyncLoad '%s'"), this, *SoftObjectPath.ToString());
+	UE_LOG(LogAsyncMixin, Verbose, TEXT("[%p] AsyncLoad '%s'"), this, *SoftObjectPath.ToString());
 
 	AsyncSteps.Add(
 		MakeUnique<FAsyncStep>(
@@ -240,7 +240,7 @@ void FAsyncMixin::FLoadingState::AsyncLoad(FSoftObjectPath SoftObjectPath, const
 
 void FAsyncMixin::FLoadingState::AsyncLoad(const TArray<FSoftObjectPath>& SoftObjectPaths, const FSimpleDelegate& DelegateToCall)
 {
-	UE_LOG(LogAsyncMixin, Verbose, TEXT("[0x%X] AsyncLoad [%s]"), this, *FString::JoinBy(SoftObjectPaths, TEXT(", "), [](const FSoftObjectPath& SoftObjectPath) { return FString::Printf(TEXT("'%s'"), *SoftObjectPath.ToString()); }));
+	UE_LOG(LogAsyncMixin, Verbose, TEXT("[%p] AsyncLoad [%s]"), this, *FString::JoinBy(SoftObjectPaths, TEXT(", "), [](const FSoftObjectPath& SoftObjectPath) { return FString::Printf(TEXT("'%s'"), *SoftObjectPath.ToString()); }));
 
 	AsyncSteps.Add(
 		MakeUnique<FAsyncStep>(
@@ -254,7 +254,7 @@ void FAsyncMixin::FLoadingState::AsyncLoad(const TArray<FSoftObjectPath>& SoftOb
 
 void FAsyncMixin::FLoadingState::AsyncPreloadPrimaryAssetsAndBundles(const TArray<FPrimaryAssetId>& AssetIds, const TArray<FName>& LoadBundles, const FSimpleDelegate& DelegateToCall)
 {
-	UE_LOG(LogAsyncMixin, Verbose, TEXT("[0x%X]  AsyncPreload Assets [%s], Bundles[%s]"),
+	UE_LOG(LogAsyncMixin, Verbose, TEXT("[%p]  AsyncPreload Assets [%s], Bundles[%s]"),
 		this,
 		*FString::JoinBy(AssetIds, TEXT(", "), [](const FPrimaryAssetId& AssetId) { return AssetId.ToString(); }),
 		*FString::JoinBy(LoadBundles, TEXT(", "), [](const FName& LoadBundle) { return LoadBundle.ToString(); })
@@ -277,7 +277,7 @@ void FAsyncMixin::FLoadingState::AsyncPreloadPrimaryAssetsAndBundles(const TArra
 
 void FAsyncMixin::FLoadingState::AsyncCondition(TSharedRef<FAsyncCondition> Condition, const FSimpleDelegate& DelegateToCall)
 {
-	UE_LOG(LogAsyncMixin, Verbose, TEXT("[0x%X] AsyncCondition '0x%X'"), this, &Condition.Get());
+	UE_LOG(LogAsyncMixin, Verbose, TEXT("[%p] AsyncCondition '%p'"), this, &Condition.Get());
 
 	AsyncSteps.Add(MakeUnique<FAsyncStep>(DelegateToCall, Condition));
 
@@ -286,7 +286,7 @@ void FAsyncMixin::FLoadingState::AsyncCondition(TSharedRef<FAsyncCondition> Cond
 
 void FAsyncMixin::FLoadingState::AsyncEvent(const FSimpleDelegate& DelegateToCall)
 {
-	UE_LOG(LogAsyncMixin, Verbose, TEXT("[0x%X] AsyncEvent"), this);
+	UE_LOG(LogAsyncMixin, Verbose, TEXT("[%p] AsyncEvent"), this);
 
 	AsyncSteps.Add(MakeUnique<FAsyncStep>(DelegateToCall));
 
@@ -348,7 +348,7 @@ void FAsyncMixin::FLoadingState::TryCompleteAsyncLoading()
 		return;
 	}
 
-	UE_LOG(LogAsyncMixin, Verbose, TEXT("[0x%X] TryCompleteAsyncLoading - (Current Progress %d/%d)"), this, CurrentAsyncStep + 1, AsyncSteps.Num());
+	UE_LOG(LogAsyncMixin, Verbose, TEXT("[%p] TryCompleteAsyncLoading - (Current Progress %d/%d)"), this, CurrentAsyncStep + 1, AsyncSteps.Num());
 
 	while (CurrentAsyncStep < AsyncSteps.Num())
 	{
@@ -357,20 +357,20 @@ void FAsyncMixin::FLoadingState::TryCompleteAsyncLoading()
 		{
 			if (!Step->IsCompleteDelegateBound())
 			{
-				UE_LOG(LogAsyncMixin, Verbose, TEXT("[0x%X] Step %d - Still Loading (Listening)"), this, CurrentAsyncStep + 1);
+				UE_LOG(LogAsyncMixin, Verbose, TEXT("[%p] Step %d - Still Loading (Listening)"), this, CurrentAsyncStep + 1);
 				const bool bBound = Step->BindCompleteDelegate(FSimpleDelegate::CreateSP(this, &FLoadingState::TryCompleteAsyncLoading));
 				ensureMsgf(bBound, TEXT("This is not intended to return false.  We're checking if it's loaded above, this should definitely return true."));
 			}
 			else
 			{
-				UE_LOG(LogAsyncMixin, Verbose, TEXT("[0x%X] Step %d - Still Loading (Waiting)"), this, CurrentAsyncStep + 1);
+				UE_LOG(LogAsyncMixin, Verbose, TEXT("[%p] Step %d - Still Loading (Waiting)"), this, CurrentAsyncStep + 1);
 			}
 
 			break;
 		}
 		else
 		{
-			UE_LOG(LogAsyncMixin, Verbose, TEXT("[0x%X] Step %d - Completed (Calling User)"), this, CurrentAsyncStep + 1);
+			UE_LOG(LogAsyncMixin, Verbose, TEXT("[%p] Step %d - Completed (Calling User)"), this, CurrentAsyncStep + 1);
 
 			// Always advance the CurrentAsyncStep, before calling the user callback, it's possible they might
 			// add new work, and try and start again, so we need to be ready for the next bit.
@@ -393,7 +393,7 @@ void FAsyncMixin::FLoadingState::TryCompleteAsyncLoading()
 
 void FAsyncMixin::FLoadingState::CompleteAsyncLoading()
 {
-	UE_LOG(LogAsyncMixin, Verbose, TEXT("[0x%X] CompleteAsyncLoading"), this);
+	UE_LOG(LogAsyncMixin, Verbose, TEXT("[%p] CompleteAsyncLoading"), this);
 
 	// Mark that we've completed loading.
 	if (bHasStarted)
@@ -561,7 +561,7 @@ bool FAsyncCondition::TryToContinue(float)
 {
 	QUICK_SCOPE_CYCLE_COUNTER(STAT_FAsyncCondition_TryToContinue);
 
-	UE_LOG(LogAsyncMixin, Verbose, TEXT("[0x%X] AsyncCondition::TryToContinue"), this);
+	UE_LOG(LogAsyncMixin, Verbose, TEXT("[%p] AsyncCondition::TryToContinue"), this);
 
 	if (UserCondition.IsBound())
 	{
